@@ -89,7 +89,7 @@ async function newPurchase(){
  items.push({productId:p.id,productName:p.name,sku:p.sku||"",quantity:qty,unitCost:cost,lineTotal:qty*cost});more=confirm("Adicionar outro produto à mesma compra?");
  }
  if(!items.length)return;const freight=Number(prompt("Frete total da compra (R$):","0")||0),discount=Number(prompt("Desconto total (R$):","0")||0);if(!Number.isFinite(freight)||freight<0||!Number.isFinite(discount)||discount<0){alert("Frete/desconto inválido.");return;}
- const subtotal=items.reduce((a,x)=>a+x.lineTotal,0);if(discount>subtotal+freight){alert("O desconto não pode superar o subtotal somado ao frete.");return;}const total=subtotal+freight-discount,status=confirm("A mercadoria já foi recebida?\nOK = recebida e atualiza estoque\nCancelar = pendente, sem alterar estoque")?"recebida":"pendente";
+ const subtotal=items.reduce((a,x)=>a+x.lineTotal,0);if(discount>subtotal+freight){alert("O desconto não pode superar o subtotal somado ao frete.");return;}items.forEach(it=>it.landedUnitCost=(it.lineTotal+(freight-discount)*(it.lineTotal/subtotal))/it.quantity);const total=subtotal+freight-discount,status=confirm("A mercadoria já foi recebida?\nOK = recebida e atualiza estoque\nCancelar = pendente, sem alterar estoque")?"recebida":"pendente";
  const purchaseRef=doc(collection(db,"purchases"));
  await runTransaction(db,async tx=>{
   const refs=items.map(i=>doc(db,"products",i.productId)),snaps=[];for(const ref of refs)snaps.push(await tx.get(ref));
