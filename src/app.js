@@ -52,12 +52,26 @@ async function addProduct(){
  try{await addDoc(collection(db,"products"),{name:name.trim(),sku,categoryName,salePrice,unitCost,stock:0,minStock,active:true,createdAt:serverTimestamp(),updatedAt:serverTimestamp(),createdBy:signedUser.uid});productsPage();}catch{alert("Não foi possível salvar. Verifique as regras do Firestore.");}
 }
 async function purchasesPage(){
- content.innerHTML=head("Compras e fornecedores","ENTRADAS / CUSTO DE AQUISIÇÃO",'<button id="new-purchase" class="btn primary">＋ Registrar compra</button>')+'<div class="panel"><div class="section-inline"><h3>Histórico de compras</h3><button id="new-supplier" class="btn secondary">＋ Fornecedor</button></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Fornecedor</th><th>Itens</th><th>Total</th><th>Situação</th></tr></thead><tbody id="purchase-rows"><tr><td colspan="5">Carregando...</td></tr></tbody></table></div></div><div class="panel"><h3>Fornecedores cadastrados</h3><div id="supplier-list">Carregando...</div></div>';
+ content.innerHTML=head("Compras e fornecedores","ENTRADAS / CUSTO DE AQUISIÇÃO",'<button id="new-purchase" class="btn primary">＋ Registrar compra</button>')+'<div class="panel"><div class="section-inline"><h3>Histórico de compras</h3><button id="new-supplier" class="btn secondary">＋ Fornecedor</button></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Fornecedor</th><th>Itens</th><th>Total</th><th>Situação</th><th>Ação</th></tr></thead><tbody id="purchase-rows"><tr><td colspan="6">Carregando...</td></tr></tbody></table></div></div><div class="panel"><h3>Fornecedores cadastrados</h3><div id="supplier-list">Carregando...</div></div>';
  $("#new-purchase").onclick=newPurchase;$("#new-supplier").onclick=newSupplier;
  try{const [s,sp]=await Promise.all([getDocs(query(collection(db,"purchases"),orderBy("createdAt","desc"),limit(100))),getSuppliers()]);
- $("#purchase-rows").innerHTML=s.empty?'<tr><td colspan="5">Nenhuma compra cadastrada.</td></tr>':s.docs.map(d=>{const x=d.data();return `<tr><td>${dateBR(x.createdAt)}</td><td>${esc(x.supplierName||"—")}</td><td>${(x.items||[]).length}</td><td><b>${money(x.total)}</b></td><td><span class="pill ${x.status==="recebida"?"ok":"warn"}">${esc(x.status||"pendente")}</span></td></tr>`;}).join("");
+ $("#purchase-rows").innerHTML=s.empty?'<tr><td colspan="6">Nenhuma compra cadastrada.</td></tr>':s.docs.map(d=>{const x=d.data();return `<tr><td>${dateBR(x.createdAt)}</td><td>${esc(x.supplierName||"—")}</td><td>${(x.items||[]).length}</td><td><b>${money(x.total)}</b></td><td><span class="pill ${x.status==="recebida"?"ok":"warn"}">${esc(x.status||"pendente")}</span></td><td>${x.status==="recebida"?"—":`<button class="btn secondary receive-purchase" data-id="${d.id}">Confirmar recebimento</button>`}</td></tr>`;}).join("");
  $("#supplier-list").innerHTML=sp.length?'<div class="simple-list">'+sp.map(x=>`<div><b>${esc(x.name)}</b><span>${esc(x.phone||"Sem telefone")} · ${esc(x.email||"")}</span></div>`).join("")+'</div>':'<p class="muted-text">Cadastre seus fornecedores para associá-los às compras.</p>';
- }catch{$("#purchase-rows").innerHTML='<tr><td colspan="5">Erro ao consultar compras.</td></tr>';}
+ }catch{$("#purchase-rows").innerHTML='<tr><td colspan="6">Erro ao consultar compras.</td></tr>';}
+ content.querySelectorAll(".receive-purchase").forEach(b=>b.onclick=()=>receivePurchase(b.dataset.id));
+}
+async function receivePurchase(id){
+ try{
+  await runTransaction(db,async tx=>{
+   const pr=doc(db,"purchases",id),snap=await tx.get(pr);if(!snap.exists())throw new Error("Compra não encontrada.");
+   const purchase=snap.data();if(purchase.status==="recebida")throw new Error("Esta compra já foi recebida.");
+   const items=purchase.items||[],refs=items.map(i=>doc(db,"products",i.productId)),snaps=[];for(const r of refs)snaps.push(await tx.get(r));
+   if(snaps.some(x=>!x.exists()))throw new Error("Um produto desta compra não existe mais.");
+   tx.update(pr,{status:"recebida",receivedAt:serverTimestamp(),receivedBy:signedUser.uid});
+   items.forEach((it,i)=>{const old=snaps[i].data(),q=Number(old.stock||0),n=q+Number(it.quantity||0),cost=Number(it.landedUnitCost??it.unitCost??0),avg=n?((q*Number(old.unitCost||0))+(Number(it.quantity||0)*cost))/n:cost;tx.update(refs[i],{stock:n,unitCost:avg,updatedAt:serverTimestamp()});const mr=doc(collection(db,"stock_movements"));tx.set(mr,{type:"purchase",productId:it.productId,productName:it.productName,quantity:Number(it.quantity||0),unitCost:cost,purchaseId:id,createdAt:serverTimestamp(),createdBy:signedUser.uid});});
+  });
+  alert("Recebimento confirmado e estoque atualizado.");purchasesPage();
+ }catch(e){alert("Não foi possível confirmar o recebimento: "+(e.message||"verifique as permissões."));}
 }
 async function newSupplier(){
  const name=prompt("Nome do fornecedor/empresa:");if(!name?.trim())return;const phone=prompt("Telefone/WhatsApp:")||"",email=prompt("E-mail:")||"",notes=prompt("Observações:")||"";
