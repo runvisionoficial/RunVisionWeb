@@ -84,7 +84,7 @@ async function newPurchase(){
  const supplierChoice=prompt("Fornecedor (digite o número):\n"+ss.map((s,i)=>`${i+1}. ${s.name}`).join("\n"));if(supplierChoice===null)return;
  const supplier=ss[Number(supplierChoice)-1];if(!supplier){alert("Fornecedor inválido.");return;}
  const items=[];let more=true;
- while(more){const choice=prompt("Produto (digite o número):\n"+ps.map((p,i)=>`${i+1}. ${p.name} (estoque: ${p.stock||0})`).join("\n"));if(choice===null)break;const p=available[Number(choice)-1];if(!p){alert("Produto inválido.");return;}
+ while(more){const available=ps.filter(p=>!items.some(i=>i.productId===p.id));if(!available.length)break;const choice=prompt("Produto (digite o número):\n"+available.map((p,i)=>`${i+1}. ${p.name} (estoque: ${p.stock||0})`).join("\n"));if(choice===null)break;const p=available[Number(choice)-1];if(!p){alert("Produto inválido.");return;}
  const qty=Number(prompt("Quantidade comprada de "+p.name+":","1")),cost=Number(prompt("Custo unitário de "+p.name+":",String(p.unitCost||0)));if(!Number.isInteger(qty)||qty<=0||!Number.isFinite(cost)||cost<0){alert("Quantidade ou custo inválido.");return;}
  items.push({productId:p.id,productName:p.name,sku:p.sku||"",quantity:qty,unitCost:cost,lineTotal:qty*cost});more=confirm("Adicionar outro produto à mesma compra?");
  }
