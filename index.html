@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#111111">
+  <title>RunVision | Gestão e Vendas</title>
+  <link rel="stylesheet" href="./src/styles.css">
+</head>
+<body>
+  <div id="login-screen" class="login-wrap">
+    <form id="login-form" class="login-card">
+      <div class="brand"><span class="brand-mark">R</span><span>RUN<span class="red">VISION</span></span></div>
+      <p class="eyebrow">PERFORMANCE • GESTÃO COMERCIAL</p>
+      <h1>Acesse seu painel</h1>
+      <label>E-mail<input id="email" type="email" autocomplete="username" required placeholder="seu@email.com"></label>
+      <label>Senha<input id="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></label>
+      <button class="btn primary" type="submit">Entrar</button>
+      <p id="login-error" class="error" role="alert"></p>
+      <small>O administrador deve ser criado no Firebase Authentication e autorizado na coleção users.</small>
+    </form>
+  </div>
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">R</span><span>RUN<span class="red">VISION</span></span></div>
+      <p class="side-caption">PAINEL ADMINISTRATIVO</p>
+      <nav id="nav">
+        <button class="nav-item active" data-page="dashboard">▦ <span>Visão geral</span></button>
+        <button class="nav-item" data-page="products">▣ <span>Produtos e estoque</span></button>
+        <button class="nav-item" data-page="purchases">＋ <span>Compras</span></button>
+        <button class="nav-item" data-page="sales">↗ <span>Vendas e pedidos</span></button>
+        <button class="nav-item" data-page="customers">♙ <span>Clientes</span></button>
+        <button class="nav-item" data-page="finance">＄ <span>Financeiro</span></button>
+        <button class="nav-item" data-page="reports">▤ <span>Relatórios</span></button>
+        <button class="nav-item" data-page="settings">⚙ <span>Configurações</span></button>
+      </nav>
+      <button id="logout" class="logout">Sair da conta</button>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div><p class="eyebrow">RUNVISION / ADMINISTRAÇÃO</p><h1 id="page-title">Visão geral</h1></div>
+        <div class="top-user"><span class="status-dot"></span><span id="user-email">Administrador</span></div>
+      </header>
+      <section id="page-content"></section>
+    </main>
+  </div>
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>
